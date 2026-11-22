@@ -141,8 +141,8 @@ export function OrgAccessPanel() {
       <Card className="p-5">
         <h2 className="font-medium">WhatsApp de contato</h2>
         <p className="mt-1 text-xs text-zinc-500">
-          É o número que aparece no botão da tela de bloqueio, para a clínica contratar e pedir
-          a liberação.
+          É o número dos botões "Contratar agora" (aviso de teste e tela de bloqueio), para a
+          clínica contratar e pedir a liberação.
         </p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">

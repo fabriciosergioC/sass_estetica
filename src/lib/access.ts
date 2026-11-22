@@ -71,3 +71,28 @@ export function trialRemainingSeconds(org: OrgAccessRecord | null | undefined): 
 
 export const ACCESS_BLOCKED_MESSAGE =
   "O período de teste desta clínica terminou. Contrate o sistema para liberar o acesso.";
+
+/**
+ * WhatsApp comercial da plataforma.
+ *
+ * O administrador pode trocar o número em /app/admin → "WhatsApp de contato"; quando não
+ * há nada configurado, os botões "Contratar agora" caem neste número.
+ */
+export const PLATFORM_CONTACT_WHATSAPP = "5531992154970";
+
+/** Só os dígitos do contato configurado; vazio cai no número padrão. */
+export function contactWhatsAppNumber(value?: string | null): string {
+  const digits = (value ?? "").replace(/\D/g, "");
+  return digits || PLATFORM_CONTACT_WHATSAPP;
+}
+
+/** Link do WhatsApp já com a mensagem de contratação escrita. */
+export function contractWhatsAppLink(
+  contact?: string | null,
+  orgName?: string | null
+): string {
+  const text = orgName
+    ? `Olá! Quero contratar o sistema para a clínica ${orgName}.`
+    : "Olá! Quero contratar o sistema.";
+  return `https://wa.me/${contactWhatsAppNumber(contact)}?text=${encodeURIComponent(text)}`;
+}

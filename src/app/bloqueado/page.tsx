@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { isOrgAccessOpen, trialPeriodLabel } from "@/lib/access";
+import { contractWhatsAppLink, isOrgAccessOpen, trialPeriodLabel } from "@/lib/access";
 import { Badge, Card } from "@/components/ui";
 import { BlockedLogout } from "./actions";
 
@@ -39,13 +39,9 @@ export default async function BlockedPage() {
 
   const contact = await db.systemSetting.findUnique({
     where: { key: "platform.contactWhatsapp" },
+    select: { value: true },
   });
-  const contactDigits = (contact?.value ?? "").replace(/\D/g, "");
-  const whatsappLink = contactDigits
-    ? `https://wa.me/${contactDigits}?text=${encodeURIComponent(
-        `Olá! Quero contratar o sistema para a clínica ${org.name}.`
-      )}`
-    : null;
+  const whatsappLink = contractWhatsAppLink(contact?.value, org.name);
 
   // Clínica suspensa pelo administrador (status) não é teste vencido: o texto muda.
   const suspended = org.status !== "ACTIVE";
@@ -91,20 +87,14 @@ export default async function BlockedPage() {
         </div>
 
         <div className="mt-6 space-y-3">
-          {whatsappLink ? (
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gold-500 px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-gold-400"
-            >
-              Falar com o administrador no WhatsApp
-            </a>
-          ) : (
-            <p className="rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3 text-center text-sm text-zinc-300">
-              Fale com o administrador da plataforma para contratar e liberar o acesso.
-            </p>
-          )}
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-gold-500 px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-gold-400"
+          >
+            Falar com o administrador no WhatsApp
+          </a>
           <p className="text-center text-xs text-zinc-500">
             O painel é liberado na hora em que o administrador confirmar a contratação. Seus
             dados continuam salvos — nada foi apagado.

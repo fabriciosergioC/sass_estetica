@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // O papel dentro do JWT é o retrato do login e vale 7 dias. Se um administrador mudou o
   // nível de acesso depois, o menu precisa refletir o banco agora — por isso a consulta.
-  const [member, org] = await Promise.all([
+  const [member, org, contact] = await Promise.all([
     db.organizationMember.findUnique({
       where: { orgId_userId: { orgId: session.activeOrgId, userId: session.userId } },
       select: { role: true, status: true },
@@ -21,6 +21,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     db.organization.findUnique({
       where: { id: session.activeOrgId },
       select: { name: true, status: true, accessStatus: true, trialEndsAt: true },
+    }),
+    // Número comercial dos botões "Contratar agora" (o padrão fica em src/lib/access.ts).
+    db.systemSetting.findUnique({
+      where: { key: "platform.contactWhatsapp" },
+      select: { value: true },
     }),
   ]);
 
@@ -50,7 +55,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           isSuperAdmin: session.isSuperAdmin,
         }}
       />
-      <AppLayoutShell trialEndsAt={trialEndsAt}>{children}</AppLayoutShell>
+      <AppLayoutShell
+        trialEndsAt={trialEndsAt}
+        contactWhatsApp={contact?.value ?? null}
+        orgName={orgName}
+      >
+        {children}
+      </AppLayoutShell>
       <Toaster />
     </div>
   );

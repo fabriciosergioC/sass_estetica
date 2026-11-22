@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { contractWhatsAppLink } from "@/lib/access";
 
 function clock(totalSeconds: number): string {
   const days = Math.floor(totalSeconds / 86400);
@@ -26,7 +26,15 @@ function clock(totalSeconds: number): string {
  * A fonte da verdade é o servidor (`trialEndsAt` vem do layout): aqui só desenhamos o
  * relógio. Quando zera, manda para `/bloqueado`, que é a tela que explica a contratação.
  */
-export function TrialBanner({ endsAt }: { endsAt: string }) {
+export function TrialBanner({
+  endsAt,
+  contactWhatsApp,
+  orgName,
+}: {
+  endsAt: string;
+  contactWhatsApp?: string | null;
+  orgName?: string | null;
+}) {
   const router = useRouter();
   const target = new Date(endsAt).getTime();
   // null até montar: o horário do servidor e o do navegador não batem no SSR.
@@ -75,12 +83,14 @@ export function TrialBanner({ endsAt }: { endsAt: string }) {
             ? "conhecendo o sistema..."
             : `restam ${clock(remaining)} para usar sem contratar.`}
       </p>
-      <Link
-        href="/bloqueado"
+      <a
+        href={contractWhatsAppLink(contactWhatsApp, orgName)}
+        target="_blank"
+        rel="noreferrer"
         className="rounded-md bg-gold-500 px-3 py-1 text-xs font-semibold text-on-accent hover:bg-gold-400"
       >
         Contratar agora
-      </Link>
+      </a>
     </div>
   );
 }
