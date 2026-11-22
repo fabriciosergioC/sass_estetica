@@ -44,8 +44,18 @@ export default function UsuariosPage() {
   const [existingUser, setExistingUser] = useState<{ id: string; name: string } | null>(null);
   // Troca de nível na lista "Quem tem acesso": o select só grava quando aperta Salvar.
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  // Papel de quem está logado: o botão de excluir só aparece para ADMIN.
+  const [currentRole, setCurrentRole] = useState<Role | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Role>>({});
   const [savingRole, setSavingRole] = useState<string | null>(null);
+  // Exclusão em duas etapas: primeiro "Excluir", depois "Confirmar exclusão".
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  // Nova senha definida pelo administrador para alguém da equipe.
+  const [passwordFor, setPasswordFor] = useState<string | null>(null);
+  const [passwordDraft, setPasswordDraft] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [savingPassword, setSavingPassword] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,8 +68,13 @@ export default function UsuariosPage() {
       }
       setItems(data.items ?? []);
       setCurrentUserId(data.currentUserId ?? null);
+      setCurrentRole(data.role ?? null);
       // A lista recarregada manda: descarta trocas de nível que ficaram sem salvar.
       setDrafts({});
+      setConfirmDelete(null);
+      setPasswordFor(null);
+      setPasswordDraft("");
+      setPasswordError(null);
     } finally {
       setLoading(false);
     }
@@ -191,6 +206,72 @@ export default function UsuariosPage() {
     }
   }
 
+  function openPassword(member: Member) {
+    setPasswordFor(member.id);
+    setPasswordDraft("");
+    setPasswordError(null);
+    setConfirmDelete(null);
+  }
+
+  function closePassword() {
+    setPasswordFor(null);
+    setPasswordDraft("");
+    setPasswordError(null);
+  }
+
+  async function savePassword(member: Member) {
+    if (passwordDraft.length < 8) {
+      setPasswordError("A senha precisa ter ao menos 8 caracteres.");
+      return;
+    }
+    if (savingPassword) return;
+
+    setSavingPassword(member.id);
+    setPasswordError(null);
+    try {
+      const res = await fetch(`/api/team/${member.id}/password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: passwordDraft }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPasswordError(data.error ?? "Não foi possível alterar a senha.");
+        return;
+      }
+      toast(`Senha de ${member.name} alterada.`);
+      closePassword();
+    } catch {
+      setPasswordError("Falha de conexão. Tente novamente.");
+    } finally {
+      setSavingPassword(null);
+    }
+  }
+
+  async function removeMember(member: Member) {
+    if (deleting) return;
+    setDeleting(member.id);
+    try {
+      const res = await fetch("/api/team", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memberId: member.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error ?? "Não foi possível excluir o usuário.", "error");
+        return;
+      }
+      setItems((prev) => prev.filter((m) => m.id !== member.id));
+      toast(data.loginDeleted ? "Usuário excluído." : "Acesso removido desta clínica.");
+    } catch {
+      toast("Falha de conexão. Tente novamente.", "error");
+    } finally {
+      setDeleting(null);
+      setConfirmDelete(null);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
@@ -279,7 +360,8 @@ export default function UsuariosPage() {
           </Button>
         </div>
         <p className="mt-1 text-xs text-zinc-500">
-          Mude o nível para dar mais ou menos acesso dentro desta clínica.
+          Mude o nível para dar mais ou menos acesso dentro desta clínica. Como administrador,
+          você também define uma nova senha e pode excluir usuários.
         </p>
 
         {!loading && items.length === 0 && (
@@ -339,7 +421,92 @@ export default function UsuariosPage() {
                         {savingRole === m.id ? "Salvando..." : "Salvar"}
                       </Button>
                     )}
+                    {currentRole === "ADMIN" && !m.isSuperAdmin && m.userId !== currentUserId && (
+                      <Button
+                        variant="outline"
+                        onClick={() => openPassword(m)}
+                        disabled={Boolean(deleting) || Boolean(savingPassword)}
+                        title={`Definir uma nova senha para ${m.name}`}
+                      >
+                        Senha
+                      </Button>
+                    )}
+                    {currentRole === "ADMIN" &&
+                      !m.isSuperAdmin &&
+                      m.userId !== currentUserId &&
+                      (confirmDelete === m.id ? (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="danger"
+                            onClick={() => removeMember(m)}
+                            disabled={deleting === m.id}
+                          >
+                            {deleting === m.id ? "Excluindo..." : "Confirmar exclusão"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={() => setConfirmDelete(null)}
+                            disabled={deleting === m.id}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                          onClick={() => setConfirmDelete(m.id)}
+                          disabled={Boolean(deleting)}
+                          title={`Excluir ${m.name} desta clínica`}
+                        >
+                          Excluir
+                        </Button>
+                      ))}
                   </div>
+
+                  {passwordFor === m.id && (
+                    <div className="mt-2 w-full basis-full rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                        <div className="flex-1">
+                          <Field
+                            label={`Nova senha de ${m.name}`}
+                            hint="Mínimo de 8 caracteres"
+                            error={passwordError ?? undefined}
+                          >
+                            <Input
+                              type="password"
+                              value={passwordDraft}
+                              onChange={(e) => {
+                                setPasswordDraft(e.target.value);
+                                setPasswordError(null);
+                              }}
+                              placeholder="••••••••"
+                              autoComplete="new-password"
+                              autoFocus
+                            />
+                          </Field>
+                        </div>
+                        <div className="flex gap-2 sm:pt-6">
+                          <Button
+                            onClick={() => savePassword(m)}
+                            disabled={savingPassword === m.id}
+                          >
+                            {savingPassword === m.id ? "Salvando..." : "Salvar senha"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={closePassword}
+                            disabled={savingPassword === m.id}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="mt-1 text-xs text-zinc-500">
+                        A pessoa é desconectada e entra com a senha nova.
+                      </p>
+                    </div>
+                  )}
                 </div>
               );
             })}

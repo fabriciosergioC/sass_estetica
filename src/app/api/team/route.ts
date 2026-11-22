@@ -29,13 +29,18 @@ const updateSchema = z.object({
   role: roleSchema,
 });
 
+/** Exclusão do vínculo (e do login, quando a pessoa só atende esta clínica). */
+const deleteSchema = z.object({
+  memberId: z.string().min(1, "Escolha o usuário"),
+});
+
 /**
  * Usuários da clínica ativa. Só ADMIN enxerga e mexe (matriz em lib/auth/permissions).
  * O superadmin que trocou para a empresa entra com papel ADMIN, então também passa aqui.
  */
 export async function GET() {
   try {
-    const { orgId, session } = await requirePermission("org:manage");
+    const { orgId, role, session } = await requirePermission("org:manage");
     const members = await db.organizationMember.findMany({
       where: { orgId },
       include: {
@@ -47,6 +52,8 @@ export async function GET() {
     return jsonOk({
       // A tela usa isto para não oferecer troca de nível na própria linha.
       currentUserId: session.userId,
+      // Só o administrador da clínica vê o botão de excluir.
+      role,
       items: members.map((m) => ({
         id: m.id,
         userId: m.userId,
@@ -193,6 +200,78 @@ export async function PATCH(req: NextRequest) {
     });
 
     return jsonOk({ ok: true, item });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+/**
+ * Exclui alguém da clínica — botão visível só para o ADMIN.
+ *
+ * Regras:
+ *  - o vínculo é procurado SEMPRE por `memberId + orgId`;
+ *  - o administrador da plataforma e a própria pessoa não são excluídos por esta tela;
+ *  - a clínica não fica sem nenhum ADMIN ativo;
+ *  - se a pessoa atende outras clínicas, só o vínculo daqui é removido; se só atendia
+ *    esta, o login também é apagado (o e-mail volta a poder ser cadastrado).
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const { orgId, role, session } = await requirePermission("org:manage");
+    if (role !== "ADMIN") {
+      return jsonOk({ error: "Apenas o administrador pode excluir usuários." }, 403);
+    }
+
+    const body = deleteSchema.parse(await req.json().catch(() => ({})));
+    const member = await db.organizationMember.findFirst({
+      where: { id: body.memberId, orgId },
+      include: { user: { select: { id: true, name: true, email: true, isSuperAdmin: true } } },
+    });
+    if (!member) return jsonOk({ error: "Usuário não encontrado nesta clínica." }, 404);
+
+    if (member.user.isSuperAdmin) {
+      return jsonOk(
+        { error: "O administrador da plataforma tem acesso total e não é excluído por aqui." },
+        409
+      );
+    }
+    if (member.userId === session.userId) {
+      return jsonOk({ error: "Você não pode excluir o seu próprio acesso." }, 409);
+    }
+    if (member.role === "ADMIN" && member.status === "ACTIVE") {
+      const activeAdmins = await db.organizationMember.count({
+        where: { orgId, role: "ADMIN", status: "ACTIVE" },
+      });
+      if (activeAdmins <= 1) {
+        return jsonOk(
+          { error: "A clínica precisa de pelo menos um administrador. Dê ADMIN a outra pessoa antes." },
+          409
+        );
+      }
+    }
+
+    const otherMemberships = await db.organizationMember.count({
+      where: { userId: member.userId, NOT: { id: member.id } },
+    });
+    const deleteLogin = otherMemberships === 0;
+
+    await db.$transaction(async (tx) => {
+      await tx.organizationMember.delete({ where: { id: member.id } });
+      if (deleteLogin) {
+        // Barber.userId não tem FK: limpar para não ficar apontando para um login morto.
+        await tx.barber.updateMany({ where: { userId: member.userId }, data: { userId: null } });
+        await tx.user.delete({ where: { id: member.userId } });
+      }
+    });
+
+    await audit(orgId, session.userId, "team.delete", member.id, {
+      email: member.user.email,
+      name: member.user.name,
+      role: member.role,
+      loginDeleted: deleteLogin,
+    });
+
+    return jsonOk({ ok: true, item: { id: member.id }, loginDeleted: deleteLogin });
   } catch (err) {
     return handleApiError(err);
   }

@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // O papel dentro do JWT é o retrato do login e vale 7 dias. Se um administrador mudou o
   // nível de acesso depois, o menu precisa refletir o banco agora — por isso a consulta.
-  const [member, org, contact] = await Promise.all([
+  const [member, org, contact, user] = await Promise.all([
     db.organizationMember.findUnique({
       where: { orgId_userId: { orgId: session.activeOrgId, userId: session.userId } },
       select: { role: true, status: true },
@@ -27,7 +27,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       where: { key: "platform.contactWhatsapp" },
       select: { value: true },
     }),
+    // Quando o administrador define outra senha, o cookie antigo da pessoa deixa de valer.
+    db.user.findUnique({
+      where: { id: session.userId },
+      select: { tokenVersion: true },
+    }),
   ]);
+
+  if (!user || user.tokenVersion !== session.tokenVersion) redirect("/login");
 
   // Vínculo removido/desativado tira a pessoa do painel. Administrador da plataforma pode
   // estar numa empresa sem vínculo nenhum e continua entrando como ADMIN.

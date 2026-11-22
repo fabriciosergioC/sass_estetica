@@ -53,13 +53,21 @@ export async function requireOrg(): Promise<OrgContext> {
   const orgId = session.activeOrgId;
   // O acesso comercial é conferido a cada requisição: o teste grátis vence pelo
   // relógio do servidor, então nenhum token antigo mantém o painel aberto.
-  const [role, org] = await Promise.all([
+  const [role, org, user] = await Promise.all([
     activeRole(session, orgId),
     db.organization.findUnique({
       where: { id: orgId },
       select: { status: true, accessStatus: true, trialEndsAt: true },
     }),
+    // Senha trocada pelo administrador invalida os cookies antigos da pessoa.
+    db.user.findUnique({
+      where: { id: session.userId },
+      select: { tokenVersion: true },
+    }),
   ]);
+  if (!user || user.tokenVersion !== session.tokenVersion) {
+    throw new HttpError(401, "Sessão expirada. Faça login novamente.");
+  }
   if (!org) throw new HttpError(403, "Clínica não encontrada.");
   // Administrador da plataforma entra na clínica bloqueada justamente para liberá-la.
   if (!session.isSuperAdmin && !isOrgAccessOpen(org)) {
@@ -71,7 +79,13 @@ export async function requireOrg(): Promise<OrgContext> {
 /** Exige sessão + org + permissão específica. */
 export async function requirePermission(permission: Permission): Promise<OrgContext> {
   const ctx = await requireOrg();
-  assertCan(ctx.role, permission);
+  try {
+    assertCan(ctx.role, permission);
+  } catch {
+    // assertCan lança um Error simples; sem esta conversão a API responderia 500
+    // em vez de 403 quando o nível de acesso não permite a ação.
+    throw new HttpError(403, "Seu nível de acesso não permite esta ação.");
+  }
   return ctx;
 }
 
