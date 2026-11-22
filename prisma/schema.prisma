@@ -32,6 +32,14 @@ model Organization {
   name      String
   slug      String   @unique
   status    String   @default("ACTIVE") // ACTIVE | SUSPENDED | BLOCKED
+  // Acesso comercial: ACTIVE = liberada pelo administrador; TRIAL = teste gratuito até
+  // `trialEndsAt`; BLOCKED = teste vencido ou bloqueio manual. Clínica antiga nasce ACTIVE
+  // (a migration não pode trancar quem já usa o sistema).
+  accessStatus       String    @default("ACTIVE")
+  trialStartedAt     DateTime?
+  trialEndsAt        DateTime?
+  accessReleasedAt   DateTime?
+  accessReleasedById String?
   phone     String?
   whatsapp  String?
   address   String?
@@ -77,6 +85,7 @@ model Organization {
   webhookEvents  WebhookEvent[]
 
   @@index([status])
+  @@index([accessStatus])
 }
 
 model User {

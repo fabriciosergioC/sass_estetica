@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { jsonOk, handleApiError } from "@/lib/api";
 import { requireClienteOrg } from "@/lib/auth/client-guards";
 import { formatBRL } from "@/lib/format";
+import { isOrgAccessOpen } from "@/lib/access";
 
 /** GET /api/cliente-portal/[slug]/me — dados resumidos do cliente logado. */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -15,6 +16,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
         where: { slug },
         select: {
           status: true,
+          accessStatus: true,
+          trialEndsAt: true,
           name: true,
           slug: true,
           primaryColor: true,
@@ -31,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
       }),
     ]);
 
-    if (!org || org.status !== "ACTIVE") return jsonOk({ error: "Clínica indisponível." }, 404);
+    if (!org || !isOrgAccessOpen(org)) return jsonOk({ error: "Clínica indisponível." }, 404);
     if (!customer) {
       return jsonOk({ error: "Conta não encontrada. Entre novamente." }, 401);
     }

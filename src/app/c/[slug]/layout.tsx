@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
+import { isOrgAccessOpen } from "@/lib/access";
 import type { CSSProperties } from "react";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,9 @@ export default async function ClientePortalLayout({
   const { slug } = await params;
   const org = await db.organization.findUnique({
     where: { slug },
-    select: { id: true, status: true, primaryColor: true, name: true },
+    select: { id: true, status: true, accessStatus: true, trialEndsAt: true, primaryColor: true, name: true },
   });
-  if (!org || org.status !== "ACTIVE") notFound();
+  if (!org || !isOrgAccessOpen(org)) notFound();
 
   return (
     <div

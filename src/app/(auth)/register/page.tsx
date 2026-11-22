@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Card, Field, Input } from "@/components/ui";
+import { trialPeriodLabel } from "@/lib/access";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -125,6 +126,10 @@ export default function RegisterPage() {
           <h1 className="text-xl font-semibold tracking-tight">Crie sua clínica</h1>
           <p className="mt-1 text-sm text-zinc-500">
             Agenda, clientes e WhatsApp automáticos em minutos
+          </p>
+          <p className="mt-3 rounded-lg border border-gold-500/30 bg-gold-500/5 px-3 py-2 text-left text-xs text-zinc-400">
+            Clínica nova começa com <strong className="text-gold-300">{trialPeriodLabel()} de teste grátis</strong>.
+            Depois disso, o acesso é liberado pelo administrador após a contratação.
           </p>
         </div>
 

@@ -5,6 +5,7 @@ import { handleApiError } from "@/lib/api";
 import { normalizePhone } from "@/lib/phone";
 import { rateLimit } from "@/lib/rate-limit";
 import { setClientSessionCookie, clearClientSessionCookie, getClientSession } from "@/lib/auth/client-session";
+import { isOrgAccessOpen } from "@/lib/access";
 
 /**
  * Auth do portal do cliente, por clínica (slug na URL).
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   try {
     const { slug } = await params;
     const org = await orgFromSlug(slug);
-    if (!org || org.status !== "ACTIVE") {
+    if (!org || !isOrgAccessOpen(org)) {
       return NextResponse.json({ error: "Clínica indisponível." }, { status: 404 });
     }
 

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getClientSession } from "@/lib/auth/client-session";
+import { isOrgAccessOpen } from "@/lib/access";
 import { ClientSidebar } from "@/components/client-sidebar";
 import { PainelClientes } from "./client-panel";
 
@@ -11,9 +12,9 @@ export default async function ClientePainelPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   const org = await db.organization.findUnique({
     where: { slug },
-    select: { id: true, status: true, name: true, primaryColor: true },
+    select: { id: true, status: true, accessStatus: true, trialEndsAt: true, name: true, primaryColor: true },
   });
-  if (!org || org.status !== "ACTIVE") notFound();
+  if (!org || !isOrgAccessOpen(org)) notFound();
 
   const session = await getClientSession();
   if (!session || session.orgId !== org.id) redirect(`/c/${slug}`);

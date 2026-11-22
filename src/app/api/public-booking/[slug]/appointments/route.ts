@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { handleApiError } from "@/lib/api";
 import { createAppointment } from "@/modules/scheduling/appointments";
 import { formatPhone } from "@/lib/format";
+import { isOrgAccessOpen } from "@/lib/access";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,8 +23,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
 
     console.log("[Public Booking] Recebido payload:", body);
 
-    const organization = await db.organization.findUnique({ where: { slug }, select: { id: true } });
-    if (!organization) {
+    const organization = await db.organization.findUnique({
+      where: { slug },
+      select: { id: true, status: true, accessStatus: true, trialEndsAt: true },
+    });
+    if (!organization || !isOrgAccessOpen(organization)) {
       return NextResponse.json({ error: "Clínica não encontrada." }, { status: 404, headers: corsHeaders });
     }
     const orgId = organization.id;

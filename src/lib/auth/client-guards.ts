@@ -1,5 +1,6 @@
 import { getClientSession, type ClientSessionPayload } from "./client-session";
 import { HttpError } from "./guards";
+import { isOrgAccessOpen } from "@/lib/access";
 
 /**
  * Exige sessão de CLIENTE no portal. O cookie é outro — nunca a sessão de gestão.
@@ -15,7 +16,12 @@ export async function requireCliente(): Promise<{ session: ClientSessionPayload;
 export async function requireClienteOrg(): Promise<{ session: ClientSessionPayload; orgId: string }> {
   const { db } = await import("@/lib/db");
   const { session, orgId } = await requireCliente();
-  const org = await db.organization.findUnique({ where: { id: orgId }, select: { id: true, status: true } });
-  if (!org || org.status !== "ACTIVE") throw new HttpError(403, "Clínica indisponível.");
+  const org = await db.organization.findUnique({
+    where: { id: orgId },
+    select: { id: true, status: true, accessStatus: true, trialEndsAt: true },
+  });
+  // Portal do cliente também fecha quando a clínica está sem contrato: ela não pode
+  // receber agendamentos novos que o painel bloqueado não teria como atender.
+  if (!org || !isOrgAccessOpen(org)) throw new HttpError(403, "Clínica indisponível.");
   return { session, orgId: session.orgId };
 }

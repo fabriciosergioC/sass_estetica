@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { handleApiError } from "@/lib/api";
 import { phoneKey } from "@/lib/phone";
 import { rateLimit } from "@/lib/rate-limit";
+import { isOrgAccessOpen } from "@/lib/access";
 
 /**
  * GET /api/cliente-portal/find-clinic?phone=...
@@ -30,11 +31,11 @@ export async function GET(req: NextRequest) {
 
     const orgs = await db.organization.findMany({
       where: { status: "ACTIVE" },
-      select: { slug: true, name: true, phone: true },
+      select: { slug: true, name: true, phone: true, status: true, accessStatus: true, trialEndsAt: true },
     });
 
     const clinicas = orgs
-      .filter((org) => phoneKey(org.phone) === key)
+      .filter((org) => isOrgAccessOpen(org) && phoneKey(org.phone) === key)
       .map((org) => ({ slug: org.slug, name: org.name }));
 
     return NextResponse.json({ clinicas });

@@ -1,5 +1,6 @@
 import { db, type PrismaClientOrTx } from "@/lib/db";
 import { phoneKey, whatsappPhoneVariants } from "@/lib/phone";
+import { trialEndsAt } from "@/lib/access";
 
 type Tx = PrismaClientOrTx;
 
@@ -192,12 +193,19 @@ export async function provisionOrganization(opts: {
     (await client.plan.findUnique({ where: { code: opts.planCode ?? "FREE" } })) ??
     (await client.plan.findFirst({ orderBy: { sortOrder: "asc" } }));
 
+  // Clínica nova nasce em TESTE (3 meses por padrão). Só o administrador da plataforma
+  // libera o acesso depois; as clínicas que já existiam continuam ACTIVE pela migration.
+  const trialStart = new Date();
+
   const org = await client.organization.create({
     data: {
       name: opts.name,
       slug: opts.slug,
       phone: opts.phone,
       whatsapp: opts.whatsapp,
+      accessStatus: "TRIAL",
+      trialStartedAt: trialStart,
+      trialEndsAt: trialEndsAt(trialStart),
       members: {
         create: { userId: opts.adminUserId, role: "ADMIN", status: "ACTIVE" },
       },

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { jsonOk, handleApiError } from "@/lib/api";
 import { getAvailability } from "@/modules/scheduling/availability";
+import { isOrgAccessOpen } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   try {
     const { slug } = await params;
     const org = await db.organization.findUnique({ where: { slug } });
-    if (!org || org.status !== "ACTIVE") {
+    if (!org || !isOrgAccessOpen(org)) {
       return jsonOk({ error: "Clínica não encontrada." }, 404);
     }
 

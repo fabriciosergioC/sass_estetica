@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getSession, type SessionPayload } from "./session";
 import { assertCan, type Permission } from "./permissions";
+import { ACCESS_BLOCKED_MESSAGE, isOrgAccessOpen } from "@/lib/access";
 
 export type OrgContext = {
   session: SessionPayload;
@@ -49,8 +50,22 @@ export async function requireOrg(): Promise<OrgContext> {
   if (!session.activeOrgId || !session.role) {
     throw new HttpError(403, "Nenhuma clínica ativa na sessão.");
   }
-  const role = await activeRole(session, session.activeOrgId);
-  return { session, orgId: session.activeOrgId, role };
+  const orgId = session.activeOrgId;
+  // O acesso comercial é conferido a cada requisição: o teste grátis vence pelo
+  // relógio do servidor, então nenhum token antigo mantém o painel aberto.
+  const [role, org] = await Promise.all([
+    activeRole(session, orgId),
+    db.organization.findUnique({
+      where: { id: orgId },
+      select: { status: true, accessStatus: true, trialEndsAt: true },
+    }),
+  ]);
+  if (!org) throw new HttpError(403, "Clínica não encontrada.");
+  // Administrador da plataforma entra na clínica bloqueada justamente para liberá-la.
+  if (!session.isSuperAdmin && !isOrgAccessOpen(org)) {
+    throw new HttpError(402, ACCESS_BLOCKED_MESSAGE);
+  }
+  return { session, orgId, role };
 }
 
 /** Exige sessão + org + permissão específica. */

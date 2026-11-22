@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getClientSession } from "@/lib/auth/client-session";
+import { isOrgAccessOpen } from "@/lib/access";
 import { ClientShell } from "./client-shell";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +12,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const org = await db.organization.findUnique({
     where: { slug },
-    select: { name: true, description: true, logoUrl: true, status: true },
+    select: { name: true, description: true, logoUrl: true, status: true, accessStatus: true, trialEndsAt: true },
   });
-  if (!org || org.status !== "ACTIVE") return { title: "Área do cliente" };
+  if (!org || !isOrgAccessOpen(org)) return { title: "Área do cliente" };
 
   const title = `${org.name} - Área do cliente`;
   const description =
@@ -45,6 +46,8 @@ export default async function ClientePortalHome({ params }: { params: Promise<{ 
     select: {
       id: true,
       status: true,
+      accessStatus: true,
+      trialEndsAt: true,
       name: true,
       slug: true,
       primaryColor: true,
@@ -56,7 +59,7 @@ export default async function ClientePortalHome({ params }: { params: Promise<{ 
       phone: true,
     },
   });
-  if (!org || org.status !== "ACTIVE") notFound();
+  if (!org || !isOrgAccessOpen(org)) notFound();
 
   const session = await getClientSession();
   const logged = !!session && session.orgId === org.id;

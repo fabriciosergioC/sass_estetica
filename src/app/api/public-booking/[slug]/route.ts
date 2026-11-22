@@ -6,6 +6,7 @@ import { jsonOk, handleApiError } from "@/lib/api";
 import { rateLimit } from "@/lib/rate-limit";
 import { createAppointment, BusinessError } from "@/modules/scheduling/appointments";
 import { formatPhone } from "@/lib/format";
+import { isOrgAccessOpen } from "@/lib/access";
 
 const publicBookSchema = z.object({
   customerName: z.string().min(1, "Nome do cliente é obrigatório."),
@@ -60,8 +61,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
 
     const parsed = publicBookSchema.parse(body);
 
-    const organization = await db.organization.findUnique({ where: { slug }, select: { id: true } });
-    if (!organization) {
+    const organization = await db.organization.findUnique({
+      where: { slug },
+      select: { id: true, status: true, accessStatus: true, trialEndsAt: true },
+    });
+    if (!organization || !isOrgAccessOpen(organization)) {
       return NextResponse.json({ error: "Clínica não encontrada." }, { status: 404, headers: corsHeaders });
     }
     const orgId = organization.id;

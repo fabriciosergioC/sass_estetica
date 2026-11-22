@@ -7,6 +7,7 @@ import { normalizePhone } from "@/lib/phone";
 import { rateLimit } from "@/lib/rate-limit";
 import { createAppointment, BusinessError } from "@/modules/scheduling/appointments";
 import { publishEvent } from "@/modules/automation/events";
+import { isOrgAccessOpen } from "@/lib/access";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,8 +52,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     }
 
     const { slug } = await params;
-    const org = await db.organization.findUnique({ where: { slug }, select: { id: true, name: true, status: true } }); // Adicionado select para name
-    if (!org || org.status !== "ACTIVE") {
+    const org = await db.organization.findUnique({
+      where: { slug },
+      select: { id: true, name: true, status: true, accessStatus: true, trialEndsAt: true },
+    }); // Adicionado select para name
+    if (!org || !isOrgAccessOpen(org)) {
       return NextResponse.json({ error: "Clínica não encontrada." }, { status: 404, headers: corsHeaders });
     }
 

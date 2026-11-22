@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
+import { isOrgAccessOpen } from "@/lib/access";
 import { PublicBooking } from "./booking-flow";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +15,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const org = await db.organization.findUnique({
     where: { slug },
-    select: { name: true, description: true, logoUrl: true, status: true },
+    select: { name: true, description: true, logoUrl: true, status: true, accessStatus: true, trialEndsAt: true },
   });
-  if (!org || org.status !== "ACTIVE") return { title: "Agendamento" };
+  if (!org || !isOrgAccessOpen(org)) return { title: "Agendamento" };
 
   const title = `${org.name} - Agendamento`;
   const description =
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function PublicBarbeariaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const org = await db.organization.findUnique({ where: { slug } });
-  if (!org || org.status !== "ACTIVE") notFound();
+  if (!org || !isOrgAccessOpen(org)) notFound();
 
   return (
     <div className="min-h-dvh bg-zinc-950 text-zinc-100" style={{ ["--pub" as string]: org.primaryColor }}>
