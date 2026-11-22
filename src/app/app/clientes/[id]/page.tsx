@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/guards";
+import { can } from "@/lib/auth/permissions";
 import { Card, Badge, Button } from "@/components/ui";
 import { formatBRL, formatPhone, SEGMENT_META, STATUS_META, formatTimeHHMM } from "@/lib/format";
+import { STATUS_META as ANAMNESIS_STATUS_META } from "@/modules/anamnesis/catalog";
 import { NoteForm } from "./note-form";
 
 export default async function ClienteDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { orgId } = await requirePermission("customers:read");
+  const { orgId, session } = await requirePermission("customers:read");
   const { id } = await params;
 
   const customer = await db.customer.findFirst({
@@ -23,6 +25,25 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
     },
   });
   if (!customer) notFound();
+
+  // A recepção só vê status/versão; o conteúdo clínico depende de anamnesis:clinical.
+  const canSeeClinical = can(session.role, "anamnesis:clinical");
+  const canCreateAnamnesis = can(session.role, "anamnesis:write");
+  const anamneses = await db.anamnesis.findMany({
+    where: { orgId, customerId: id },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: {
+      id: true,
+      status: true,
+      version: true,
+      completedAt: true,
+      updatedAt: true,
+      professionalBarber: { select: { name: true } },
+      alerts: { where: { decision: null }, select: { id: true } },
+    },
+  });
+  const latestAnamnesis = anamneses[0] ?? null;
 
   const authorNames = new Map<string, string>();
   const authorIds = customer.crmNotes.map((n) => n.authorId).filter((v): v is string => Boolean(v));
@@ -80,6 +101,31 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
                   Nascimento: {customer.birthday.toLocaleDateString("pt-BR")}
                 </p>
               )}
+              {(customer.cpf || customer.email || customer.profession) && (
+                <p className="text-xs text-zinc-600">
+                  {[
+                    customer.cpf ? `CPF ${customer.cpf}` : "",
+                    customer.email,
+                    customer.profession,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+              {(customer.address || customer.emergencyContact) && (
+                <p className="text-xs text-zinc-600">
+                  {[
+                    customer.address,
+                    customer.emergencyContact
+                      ? `Emergência: ${customer.emergencyContact}${
+                          customer.emergencyPhone ? ` (${formatPhone(customer.emergencyPhone)})` : ""
+                        }`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
             </div>
           </div>
           <Link href={`/app/agenda?customerId=${customer.id}`}>
@@ -104,6 +150,76 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
         {customer.notes && (
           <p className="mt-4 rounded-lg border border-zinc-800 bg-zinc-900/70 p-3 text-sm text-zinc-400">
             {customer.notes}
+          </p>
+        )}
+      </Card>
+
+      <Card className="animate-fade-up p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-medium">Anamnese estética</h2>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {latestAnamnesis
+                ? `Versão ${latestAnamnesis.version} · atualizada em ${latestAnamnesis.updatedAt.toLocaleDateString("pt-BR")}`
+                : "Histórico de saúde, avaliação profissional, fotos e termos de consentimento."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {latestAnamnesis && canSeeClinical && (
+              <Link href={`/app/anamneses/${latestAnamnesis.id}`}>
+                <Button variant="outline">Abrir anamnese</Button>
+              </Link>
+            )}
+            {canCreateAnamnesis && (
+              <Link href={`/app/anamneses/novo?customerId=${customer.id}`}>
+                <Button>＋ Nova anamnese</Button>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {anamneses.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-dashed border-zinc-800 p-3 text-sm text-zinc-500">
+            Nenhuma ficha de anamnese registrada para esta cliente.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-zinc-800/60">
+            {anamneses.map((anamnesis) => {
+              const meta = ANAMNESIS_STATUS_META[anamnesis.status] ?? ANAMNESIS_STATUS_META.NOT_STARTED;
+              const row = (
+                <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">Versão {anamnesis.version}</span>
+                    <Badge tone={meta.tone}>{meta.label}</Badge>
+                    {anamnesis.alerts.length > 0 && (
+                      <Badge tone="amber">{anamnesis.alerts.length} alerta(s)</Badge>
+                    )}
+                  </div>
+                  <span className="text-xs text-zinc-500">
+                    {anamnesis.professionalBarber?.name ? `${anamnesis.professionalBarber.name} · ` : ""}
+                    {anamnesis.completedAt
+                      ? `concluída em ${anamnesis.completedAt.toLocaleDateString("pt-BR")}`
+                      : `atualizada em ${anamnesis.updatedAt.toLocaleDateString("pt-BR")}`}
+                  </span>
+                </div>
+              );
+              return (
+                <li key={anamnesis.id}>
+                  {canSeeClinical ? (
+                    <Link href={`/app/anamneses/${anamnesis.id}`} className="block hover:opacity-90">
+                      {row}
+                    </Link>
+                  ) : (
+                    row
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!canSeeClinical && anamneses.length > 0 && (
+          <p className="mt-2 text-xs text-zinc-600">
+            Seu perfil visualiza apenas o status. O conteúdo clínico é restrito à equipe profissional.
           </p>
         )}
       </Card>

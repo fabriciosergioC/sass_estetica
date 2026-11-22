@@ -41,7 +41,19 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { startAt: "asc" },
       include: {
-        customer: { select: { id: true, name: true, phone: true } },
+        customer: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            // Indicador da Agenda: status da anamnese mais recente (sem nenhum dado clínico).
+            anamneses: {
+              select: { id: true, status: true, completedAt: true },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+            },
+          },
+        },
         barber: { select: { id: true, name: true } },
         service: { select: { id: true, name: true, durationMin: true } },
         // A Agenda mostra o status do recebimento de cada atendimento concluído. Traz o

@@ -14,6 +14,13 @@ const createSchema = z.object({
   birthday: z.string().optional(), // ISO date
   notes: z.string().max(1000).optional(),
   whatsappOptIn: z.boolean().default(true),
+  // Cadastro complementar usado pela anamnese (todos opcionais).
+  cpf: z.string().max(20).optional(),
+  email: z.string().max(120).optional(),
+  address: z.string().max(240).optional(),
+  profession: z.string().max(120).optional(),
+  emergencyContact: z.string().max(120).optional(),
+  emergencyPhone: z.string().max(30).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -66,6 +73,12 @@ export async function GET(req: NextRequest) {
         birthday: c.birthday,
         notes: c.notes,
         whatsappOptIn: c.whatsappOptIn,
+        cpf: c.cpf,
+        email: c.email,
+        address: c.address,
+        profession: c.profession,
+        emergencyContact: c.emergencyContact,
+        emergencyPhone: c.emergencyPhone,
         createdAt: c.createdAt,
         metrics: c.metrics,
       })),
@@ -105,6 +118,12 @@ export async function POST(req: NextRequest) {
         birthday: body.birthday ? new Date(body.birthday) : null,
         notes: body.notes,
         whatsappOptIn: body.whatsappOptIn,
+        cpf: body.cpf?.trim() || null,
+        email: body.email?.trim() || null,
+        address: body.address?.trim() || null,
+        profession: body.profession?.trim() || null,
+        emergencyContact: body.emergencyContact?.trim() || null,
+        emergencyPhone: body.emergencyPhone?.trim() || null,
       },
     });
 

@@ -17,7 +17,13 @@ type Appointment = {
   status: string;
   priceCents: number;
   notes: string | null;
-  customer: { id: string; name: string; phone: string };
+  customer: {
+    id: string;
+    name: string;
+    phone: string;
+    /** Só o status da ficha mais recente — indicador visual, sem dado clínico. */
+    anamneses?: { id: string; status: string; completedAt: string | null }[];
+  };
   barber: { id: string; name: string };
   service: { id: string; name: string; durationMin: number };
   payments: { id: string; method: string; amountCents: number; paidAt: string | null }[];
@@ -374,6 +380,14 @@ export default function AgendaPage() {
             const meta = STATUS_META[a.status];
             const isPast = new Date(a.startAt) < new Date();
             const isRecentlyUpdated = recentlyUpdatedId === a.id;
+            const anamnesis = a.customer.anamneses?.[0];
+            const anamnesisBadge = !anamnesis
+              ? { tone: "neutral" as const, label: "Sem anamnese" }
+              : anamnesis.status === "COMPLETE"
+                ? { tone: "green" as const, label: "Anamnese completa" }
+                : anamnesis.status === "NEEDS_REVIEW"
+                  ? { tone: "red" as const, label: "Anamnese em revisão" }
+                  : { tone: "amber" as const, label: "Anamnese pendente" };
 
             return (
               <Card
@@ -402,6 +416,12 @@ export default function AgendaPage() {
                         {a.customer.name}
                       </Link>
                       <Badge tone={meta?.tone ?? "neutral"}>{meta?.label ?? a.status}</Badge>
+                      <Link
+                        href={`/app/anamneses?customerId=${a.customer.id}&appointmentId=${a.id}`}
+                        title="Fichas de anamnese deste cliente"
+                      >
+                        <Badge tone={anamnesisBadge.tone}>{anamnesisBadge.label}</Badge>
+                      </Link>
                       {isPast && ["SCHEDULED", "CONFIRMED"].includes(a.status) && (
                         <Badge tone="amber">horário passando</Badge>
                       )}

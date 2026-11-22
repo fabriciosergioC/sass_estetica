@@ -13,6 +13,12 @@ const updateSchema = z.object({
   birthday: z.string().nullable().optional(),
   notes: z.string().max(1000).nullable().optional(),
   whatsappOptIn: z.boolean().optional(),
+  cpf: z.string().max(20).nullable().optional(),
+  email: z.string().max(120).nullable().optional(),
+  address: z.string().max(240).nullable().optional(),
+  profession: z.string().max(120).nullable().optional(),
+  emergencyContact: z.string().max(120).nullable().optional(),
+  emergencyPhone: z.string().max(30).nullable().optional(),
 });
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -68,6 +74,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           ...(body.birthday !== undefined ? { birthday: body.birthday ? new Date(body.birthday) : null } : {}),
           ...(body.notes !== undefined ? { notes: body.notes } : {}),
           ...(body.whatsappOptIn !== undefined ? { whatsappOptIn: body.whatsappOptIn } : {}),
+          ...(body.cpf !== undefined ? { cpf: body.cpf?.trim() || null } : {}),
+          ...(body.email !== undefined ? { email: body.email?.trim() || null } : {}),
+          ...(body.address !== undefined ? { address: body.address?.trim() || null } : {}),
+          ...(body.profession !== undefined ? { profession: body.profession?.trim() || null } : {}),
+          ...(body.emergencyContact !== undefined ? { emergencyContact: body.emergencyContact?.trim() || null } : {}),
+          ...(body.emergencyPhone !== undefined ? { emergencyPhone: body.emergencyPhone?.trim() || null } : {}),
         },
       });
       await tx.auditLog.create({
@@ -118,7 +130,19 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
             birthday: null,
             notes: null,
             whatsappOptIn: false,
+            cpf: null,
+            email: null,
+            address: null,
+            profession: null,
+            emergencyContact: null,
+            emergencyPhone: null,
           },
+        });
+        // A anamnese mantém o conteúdo clínico (histórico/relatórios), mas a identificação
+        // deixa de carregar nome/CPF/telefone/endereço da pessoa.
+        await tx.anamnesis.updateMany({
+          where: { customerId: id, orgId },
+          data: { identification: { fullName: "Cliente removido", filledAt: "" } },
         });
         await tx.auditLog.create({
           data: {

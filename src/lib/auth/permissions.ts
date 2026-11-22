@@ -19,6 +19,11 @@ export const PERMISSIONS = {
   "payments:manage": ["ADMIN", "MANAGER", "RECEPTIONIST"],
   "whatsapp:manage": ["ADMIN"],
   "reports:view": ["ADMIN", "MANAGER"],
+  // Anamnese tem dados sensíveis de saúde. A recepção enxerga apenas a lista/status
+  // (anamnesis:read); o conteúdo clínico, fotos e escrita exigem anamnesis:clinical.
+  "anamnesis:read": ["ADMIN", "MANAGER", "RECEPTIONIST", "BARBER"],
+  "anamnesis:clinical": ["ADMIN", "MANAGER", "BARBER"],
+  "anamnesis:write": ["ADMIN", "MANAGER", "BARBER"],
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;

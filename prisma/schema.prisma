@@ -28,10 +28,10 @@ datasource db {
 // ============ PLATAFORMA / TENANCY ============
 
 model Organization {
-  id        String   @id @default(cuid())
-  name      String
-  slug      String   @unique
-  status    String   @default("ACTIVE") // ACTIVE | SUSPENDED | BLOCKED
+  id                 String    @id @default(cuid())
+  name               String
+  slug               String    @unique
+  status             String    @default("ACTIVE") // ACTIVE | SUSPENDED | BLOCKED
   // Acesso comercial: ACTIVE = liberada pelo administrador; TRIAL = teste gratuito até
   // `trialEndsAt`; BLOCKED = teste vencido ou bloqueio manual. Clínica antiga nasce ACTIVE
   // (a migration não pode trancar quem já usa o sistema).
@@ -40,49 +40,54 @@ model Organization {
   trialEndsAt        DateTime?
   accessReleasedAt   DateTime?
   accessReleasedById String?
-  phone     String?
-  whatsapp  String?
-  address   String?
-  city      String?
-  state     String?
-  instagram String?
-  description String?
-  logoUrl   String?
-  coverUrl  String?
-  primaryColor String @default("#d4a24e")
-  timezone  String   @default("America/Sao_Paulo")
-  slotStepMin Int    @default(30) // granularidade da agenda (30min)
-  settings  String   @default("{}")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  phone              String?
+  whatsapp           String?
+  address            String?
+  city               String?
+  state              String?
+  instagram          String?
+  description        String?
+  logoUrl            String?
+  coverUrl           String?
+  primaryColor       String    @default("#d4a24e")
+  timezone           String    @default("America/Sao_Paulo")
+  slotStepMin        Int       @default(30) // granularidade da agenda (30min)
+  settings           String    @default("{}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  members        OrganizationMember[]
-  customers      Customer[]
-  barbers        Barber[]
-  services       Service[]
-  businessHours  BusinessHour[]
-  appointments   Appointment[]
-  payments       Payment[]
-  waConnections  WhatsAppConnection[]
-  waMessages     WhatsAppMessage[]
-  waAccounts     WhatsAppAccount[]
-  waContacts     WhatsAppContact[]
-  waConversations WhatsAppConversation[]
-  waMedia        WhatsAppMedia[]
-  waSessions     WhatsAppSession[]
-  waLogs         WhatsAppLog[]
-  waQuickReplies WhatsAppQuickReply[]
-  waLabels       WhatsAppLabel[]
-  waFollowUps    WhatsAppFollowUp[]
-  waBlocked      WhatsAppBlockedNumber[]
-  templates      MessageTemplate[]
-  automationRules AutomationRule[]
+  members              OrganizationMember[]
+  customers            Customer[]
+  barbers              Barber[]
+  services             Service[]
+  businessHours        BusinessHour[]
+  appointments         Appointment[]
+  payments             Payment[]
+  waConnections        WhatsAppConnection[]
+  waMessages           WhatsAppMessage[]
+  waAccounts           WhatsAppAccount[]
+  waContacts           WhatsAppContact[]
+  waConversations      WhatsAppConversation[]
+  waMedia              WhatsAppMedia[]
+  waSessions           WhatsAppSession[]
+  waLogs               WhatsAppLog[]
+  waQuickReplies       WhatsAppQuickReply[]
+  waLabels             WhatsAppLabel[]
+  waFollowUps          WhatsAppFollowUp[]
+  waBlocked            WhatsAppBlockedNumber[]
+  templates            MessageTemplate[]
+  automationRules      AutomationRule[]
   automationExecutions AutomationExecution[]
-  notifications  Notification[]
-  opportunities  Opportunity[]
-  auditLogs      AuditLog[]
-  subscription   Subscription?
-  webhookEvents  WebhookEvent[]
+  notifications        Notification[]
+  opportunities        Opportunity[]
+  auditLogs            AuditLog[]
+  subscription         Subscription?
+  webhookEvents        WebhookEvent[]
+  anamneses            Anamnesis[]
+  anamnesisPhotos      AnamnesisPhoto[]
+  anamnesisConsents    AnamnesisConsent[]
+  anamnesisAlerts      AnamnesisAlert[]
+  anamnesisEvolutions  AnamnesisEvolution[]
 
   @@index([status])
   @@index([accessStatus])
@@ -99,18 +104,18 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships OrganizationMember[]
-  auditLogs   AuditLog[]
+  memberships     OrganizationMember[]
+  auditLogs       AuditLog[]
   waConversations WhatsAppConversation[]
   waFollowUps     WhatsAppFollowUp[]
 }
 
 model OrganizationMember {
-  id      String @id @default(cuid())
-  orgId   String
-  userId  String
-  role    String // ADMIN | MANAGER | BARBER | RECEPTIONIST
-  status  String @default("ACTIVE") // ACTIVE | INVITED | DISABLED
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String
+  role      String // ADMIN | MANAGER | BARBER | RECEPTIONIST
+  status    String   @default("ACTIVE") // ACTIVE | INVITED | DISABLED
   createdAt DateTime @default(now())
 
   org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -123,67 +128,80 @@ model OrganizationMember {
 // ============ OPERAÇÃO ============
 
 model Customer {
-  id        String   @id @default(cuid())
-  orgId     String
-  name      String
-  phone     String
-  birthday  DateTime?
-  notes     String?
-  whatsappOptIn Boolean @default(true) // consentimento LGPD p/ mensagens
-  passwordHash String? // acesso ao portal do cliente (opcional — cliente sem conta é null)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String    @id @default(cuid())
+  orgId            String
+  name             String
+  phone            String
+  birthday         DateTime?
+  notes            String?
+  // Dados usados pela anamnese estética (todos opcionais: cadastro antigo continua válido).
+  cpf              String?
+  email            String?
+  address          String?
+  profession       String?
+  emergencyContact String?
+  emergencyPhone   String?
+  whatsappOptIn    Boolean   @default(true) // consentimento LGPD p/ mensagens
+  passwordHash     String? // acesso ao portal do cliente (opcional — cliente sem conta é null)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  org        Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
-  crmNotes   CustomerNote[]
-  metrics    CustomerMetrics?
-  messages   WhatsAppMessage[]
-  waContacts     WhatsAppContact[]
-  waConversations WhatsAppConversation[]
-  waFollowUps    WhatsAppFollowUp[]
+  org                 Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  appointments        Appointment[]
+  crmNotes            CustomerNote[]
+  metrics             CustomerMetrics?
+  messages            WhatsAppMessage[]
+  anamneses           Anamnesis[]
+  anamnesisPhotos     AnamnesisPhoto[]
+  anamnesisConsents   AnamnesisConsent[]
+  anamnesisAlerts     AnamnesisAlert[]
+  anamnesisEvolutions AnamnesisEvolution[]
+  waContacts          WhatsAppContact[]
+  waConversations     WhatsAppConversation[]
+  waFollowUps         WhatsAppFollowUp[]
 
   @@unique([orgId, phone])
   @@index([orgId, name])
 }
 
 model Barber {
-  id          String  @id @default(cuid())
-  orgId       String
-  userId      String? // acesso ao painel (opcional)
-  name        String
-  photoUrl    String?
-  bio         String?
-  specialties String  @default("")
-  commissionPct Int   @default(0)
-  active      Boolean @default(true)
-  createdAt   DateTime @default(now())
+  id            String   @id @default(cuid())
+  orgId         String
+  userId        String? // acesso ao painel (opcional)
+  name          String
+  photoUrl      String?
+  bio           String?
+  specialties   String   @default("")
+  commissionPct Int      @default(0)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
 
-  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  services     BarberService[]
-  availability BarberAvailability[]
-  timeOffs     BarberTimeOff[]
-  appointments Appointment[]
+  org           Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  services      BarberService[]
+  availability  BarberAvailability[]
+  timeOffs      BarberTimeOff[]
+  appointments  Appointment[]
   businessHours BusinessHour[]
+  anamneses     Anamnesis[]
 
   @@index([orgId, active])
 }
 
 model Service {
-  id          String  @id @default(cuid())
+  id          String   @id @default(cuid())
   orgId       String
   name        String
   description String?
-  durationMin Int     @default(30)
-  priceCents  Int     @default(0)
-  category    String  @default("GERAL")
+  durationMin Int      @default(30)
+  priceCents  Int      @default(0)
+  category    String   @default("GERAL")
   imageUrl    String?
-  active      Boolean @default(true)
-  sortOrder   Int     @default(0)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
 
-  org      Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  barbers  BarberService[]
+  org          Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  barbers      BarberService[]
   appointments Appointment[]
 
   @@index([orgId, active])
@@ -201,13 +219,13 @@ model BarberService {
 
 // Horário de funcionamento da org (barberId null) ou do barbeiro
 model BusinessHour {
-  id       String @id @default(cuid())
-  orgId    String
-  barberId String?
-  weekday  Int // 0=domingo .. 6=sábado
-  openTime String // "09:00"
-  closeTime String // "19:00"
-  closed   Boolean @default(false)
+  id         String  @id @default(cuid())
+  orgId      String
+  barberId   String?
+  weekday    Int // 0=domingo .. 6=sábado
+  openTime   String // "09:00"
+  closeTime  String // "19:00"
+  closed     Boolean @default(false)
   breakStart String?
   breakEnd   String?
 
@@ -218,11 +236,11 @@ model BusinessHour {
 }
 
 model BarberAvailability {
-  id       String @id @default(cuid())
-  orgId    String
-  barberId String
-  weekday  Int
-  openTime String
+  id        String @id @default(cuid())
+  orgId     String
+  barberId  String
+  weekday   Int
+  openTime  String
   closeTime String
 
   barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
@@ -244,28 +262,29 @@ model BarberTimeOff {
 }
 
 model Appointment {
-  id          String   @id @default(cuid())
-  orgId       String
-  barberId    String
-  customerId  String
-  serviceId   String
-  startAt     DateTime
-  endAt       DateTime
-  status      String   @default("SCHEDULED") // SCHEDULED | CONFIRMED | IN_SERVICE | COMPLETED | CANCELLED | NO_SHOW | RESCHEDULED
-  priceCents  Int      @default(0)
-  notes       String?
-  source      String   @default("ADMIN") // ADMIN | PUBLIC | RECOVERY
+  id              String   @id @default(cuid())
+  orgId           String
+  barberId        String
+  customerId      String
+  serviceId       String
+  startAt         DateTime
+  endAt           DateTime
+  status          String   @default("SCHEDULED") // SCHEDULED | CONFIRMED | IN_SERVICE | COMPLETED | CANCELLED | NO_SHOW | RESCHEDULED
+  priceCents      Int      @default(0)
+  notes           String?
+  source          String   @default("ADMIN") // ADMIN | PUBLIC | RECOVERY
   createdByUserId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  barber      Barber       @relation(fields: [barberId], references: [id])
-  customer    Customer     @relation(fields: [customerId], references: [id])
-  service     Service      @relation(fields: [serviceId], references: [id])
+  org           Organization               @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  barber        Barber                     @relation(fields: [barberId], references: [id])
+  customer      Customer                   @relation(fields: [customerId], references: [id])
+  service       Service                    @relation(fields: [serviceId], references: [id])
   statusHistory AppointmentStatusHistory[]
-  payments    Payment[]
-  messages    WhatsAppMessage[]
+  payments      Payment[]
+  messages      WhatsAppMessage[]
+  anamneses     Anamnesis[]
 
   @@index([orgId, startAt])
   @@index([orgId, barberId, startAt])
@@ -288,12 +307,12 @@ model AppointmentStatusHistory {
 }
 
 model CustomerNote {
-  id        String   @id @default(cuid())
-  orgId     String
+  id         String   @id @default(cuid())
+  orgId      String
   customerId String
-  authorId  String?
-  content   String
-  createdAt DateTime @default(now())
+  authorId   String?
+  content    String
+  createdAt  DateTime @default(now())
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
@@ -302,30 +321,30 @@ model CustomerNote {
 
 // Cache de métricas derivadas (recalculado por jobs/eventos)
 model CustomerMetrics {
-  customerId      String   @id
-  visits          Int      @default(0)
-  noShows         Int      @default(0)
-  cancellations   Int      @default(0)
+  customerId      String    @id
+  visits          Int       @default(0)
+  noShows         Int       @default(0)
+  cancellations   Int       @default(0)
   avgIntervalDays Float?
   lastVisitAt     DateTime?
   nextExpectedAt  DateTime?
-  totalSpentCents Int      @default(0)
-  segment         String?  // NEW | RECURRENT | VIP | AT_RISK | INACTIVE | RETURN_DUE
+  totalSpentCents Int       @default(0)
+  segment         String? // NEW | RECURRENT | VIP | AT_RISK | INACTIVE | RETURN_DUE
   riskScore       Float?
-  updatedAt       DateTime @updatedAt
+  updatedAt       DateTime  @updatedAt
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 }
 
 model Payment {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   orgId         String
   appointmentId String?
   amountCents   Int
-  method        String   @default("CASH") // CASH | PIX | CARD | OTHER
-  status        String   @default("PAID") // PENDING | PAID | REFUNDED
+  method        String    @default("CASH") // CASH | PIX | CARD | OTHER
+  status        String    @default("PAID") // PENDING | PAID | REFUNDED
   paidAt        DateTime?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
 
   org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   appointment Appointment? @relation(fields: [appointmentId], references: [id])
@@ -347,45 +366,47 @@ model Payment {
 //    .env e a sessão do Baileys fica na pasta baileys_auth_<orgId>/, fora do banco.
 
 model WhatsAppConnection {
-  id        String   @id @default(cuid())
-  orgId     String   @unique
-  provider  String   @default("DEV") // BARIELS | EVOLUTION | META_CLOUD | ZAPI | DEV(mock)
-  status    String   @default("DISCONNECTED") // CONNECTED | DISCONNECTED | PENDING_QR | RECONNECT_REQUIRED | ERROR
-  phone     String?
-  config    String   @default("{}") // opções do provedor (NUNCA expor na UI)
+  id         String    @id @default(cuid())
+  orgId      String    @unique
+  provider   String    @default("DEV") // BARIELS | EVOLUTION | META_CLOUD | ZAPI | DEV(mock)
+  status     String    @default("DISCONNECTED") // CONNECTED | DISCONNECTED | PENDING_QR | RECONNECT_REQUIRED | ERROR
+  phone      String?
+  config     String    @default("{}") // opções do provedor (NUNCA expor na UI)
   lastSyncAt DateTime?
-  updatedAt DateTime @updatedAt
+  updatedAt  DateTime  @updatedAt
 
-  org       Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  messages  WhatsAppMessage[]
-  accounts  WhatsAppAccount[]
-  contacts  WhatsAppContact[]
+  org           Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  messages      WhatsAppMessage[]
+  accounts      WhatsAppAccount[]
+  contacts      WhatsAppContact[]
   conversations WhatsAppConversation[]
-  sessions  WhatsAppSession[]
+  sessions      WhatsAppSession[]
 
   @@index([provider, status])
 }
 
-/** A conta do WhatsApp que está pareada naquela conexão (número, @lid, nome, foto). */
+/**
+ * A conta do WhatsApp que está pareada naquela conexão (número, @lid, nome, foto).
+ */
 model WhatsAppAccount {
-  id          String   @id @default(cuid())
-  orgId       String
+  id           String    @id @default(cuid())
+  orgId        String
   connectionId String
-  provider    String
-  jid         String // ex.: 553192154970@s.whatsapp.net
-  lid         String? // ex.: 144543299182662@lid (username do WhatsApp desde 2025)
-  phone       String?
-  accountName String?
-  avatarUrl   String?
-  status      String   @default("CONNECTED") // CONNECTED | DISCONNECTED | LOGGED_OUT
-  pairedAt    DateTime?
-  lastSeenAt  DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  provider     String
+  jid          String // ex.: 553192154970@s.whatsapp.net
+  lid          String? // ex.: 144543299182662@lid (username do WhatsApp desde 2025)
+  phone        String?
+  accountName  String?
+  avatarUrl    String?
+  status       String    @default("CONNECTED") // CONNECTED | DISCONNECTED | LOGGED_OUT
+  pairedAt     DateTime?
+  lastSeenAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  org        Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  connection WhatsAppConnection   @relation(fields: [connectionId], references: [id], onDelete: Cascade)
-  contacts   WhatsAppContact[]
+  org           Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  connection    WhatsAppConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  contacts      WhatsAppContact[]
   conversations WhatsAppConversation[]
 
   @@unique([orgId, jid])
@@ -398,65 +419,67 @@ model WhatsAppAccount {
  * WhatsApp esconde o número — aí NÃO podemos criar Customer com aqueles dígitos.
  */
 model WhatsAppContact {
-  id          String   @id @default(cuid())
-  orgId       String
+  id           String    @id @default(cuid())
+  orgId        String
   connectionId String?
-  accountId   String?
-  jid         String // @s.whatsapp.net ou @lid
-  lid         String?
-  phone       String? // dígitos internacionais quando o WhatsApp devolve
-  masked      Boolean  @default(false)
-  name        String?
-  avatarUrl   String?
-  customerId  String?
-  source      String   @default("whatsapp") // whatsapp | crm | manual
-  firstSeenAt DateTime @default(now())
-  lastSeenAt  DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  accountId    String?
+  jid          String // @s.whatsapp.net ou @lid
+  lid          String?
+  phone        String? // dígitos internacionais quando o WhatsApp devolve
+  masked       Boolean   @default(false)
+  name         String?
+  avatarUrl    String?
+  customerId   String?
+  source       String    @default("whatsapp") // whatsapp | crm | manual
+  firstSeenAt  DateTime  @default(now())
+  lastSeenAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  org        Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  connection WhatsAppConnection? @relation(fields: [connectionId], references: [id])
-  account    WhatsAppAccount?    @relation(fields: [accountId], references: [id])
-  customer   Customer?           @relation(fields: [customerId], references: [id])
+  org           Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  connection    WhatsAppConnection?    @relation(fields: [connectionId], references: [id])
+  account       WhatsAppAccount?       @relation(fields: [accountId], references: [id])
+  customer      Customer?              @relation(fields: [customerId], references: [id])
   conversations WhatsAppConversation[]
-  messages   WhatsAppMessage[]
+  messages      WhatsAppMessage[]
 
   @@unique([orgId, jid])
   @@index([orgId, phone])
   @@index([orgId, customerId])
 }
 
-/** Conversa (1 por contato por org) — é o que a tela de conversas lista. */
+/**
+ * Conversa (1 por contato por org) — é o que a tela de conversas lista.
+ */
 model WhatsAppConversation {
-  id          String   @id @default(cuid())
-  orgId       String
-  connectionId String?
-  accountId   String?
-  contactId   String
-  customerId  String?
+  id            String   @id @default(cuid())
+  orgId         String
+  connectionId  String?
+  accountId     String?
+  contactId     String
+  customerId    String?
   /// "Lead" do CRM associado (Opportunity é o modelo que faz esse papel neste projeto).
   opportunityId String?
   /// Responsável comercial dentro da barbearia.
-  assigneeId  String?
-  status      String   @default("OPEN") // OPEN | IN_PROGRESS | WAITING_CUSTOMER | DONE
-  unreadCount Int      @default(0)
+  assigneeId    String?
+  status        String   @default("OPEN") // OPEN | IN_PROGRESS | WAITING_CUSTOMER | DONE
+  unreadCount   Int      @default(0)
   lastMessageAt DateTime @default(now())
-  lastBody    String?
-  archived    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  lastBody      String?
+  archived      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  org        Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  connection WhatsAppConnection? @relation(fields: [connectionId], references: [id])
-  account    WhatsAppAccount?    @relation(fields: [accountId], references: [id])
-  contact    WhatsAppContact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  customer   Customer?            @relation(fields: [customerId], references: [id])
-  opportunity Opportunity?         @relation(fields: [opportunityId], references: [id])
-  assignee   User?                @relation(fields: [assigneeId], references: [id])
-  messages   WhatsAppMessage[]
-  labels     WhatsAppConversationLabel[]
-  followUps  WhatsAppFollowUp[]
+  org         Organization                @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  connection  WhatsAppConnection?         @relation(fields: [connectionId], references: [id])
+  account     WhatsAppAccount?            @relation(fields: [accountId], references: [id])
+  contact     WhatsAppContact             @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  customer    Customer?                   @relation(fields: [customerId], references: [id])
+  opportunity Opportunity?                @relation(fields: [opportunityId], references: [id])
+  assignee    User?                       @relation(fields: [assigneeId], references: [id])
+  messages    WhatsAppMessage[]
+  labels      WhatsAppConversationLabel[]
+  followUps   WhatsAppFollowUp[]
 
   @@unique([orgId, contactId])
   @@index([orgId, status, lastMessageAt])
@@ -477,8 +500,8 @@ model WhatsAppMedia {
   durationSec Int?
   createdAt   DateTime @default(now())
 
-  org     Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  message WhatsAppMessage   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  org     Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  message WhatsAppMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([orgId, kind])
 }
@@ -489,36 +512,38 @@ model WhatsAppMedia {
  * sem nunca expor chave de sessão.
  */
 model WhatsAppSession {
-  id        String   @id @default(cuid())
-  orgId     String
+  id           String    @id @default(cuid())
+  orgId        String
   connectionId String?
-  provider  String
-  jid       String?
-  deviceId  String?
-  authDir   String?
-  status    String   @default("ACTIVE") // ACTIVE | EXPIRED | REVOKED
-  pairedAt  DateTime?
-  lastSyncAt DateTime?
-  revokedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  provider     String
+  jid          String?
+  deviceId     String?
+  authDir      String?
+  status       String    @default("ACTIVE") // ACTIVE | EXPIRED | REVOKED
+  pairedAt     DateTime?
+  lastSyncAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  org        Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  org        Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
   connection WhatsAppConnection? @relation(fields: [connectionId], references: [id])
 
   @@index([orgId, status])
 }
 
-/** Trilha de eventos do módulo (painel WhatsApp → Logs). Sem token, sem payload sensível. */
+/**
+ * Trilha de eventos do módulo (painel WhatsApp → Logs). Sem token, sem payload sensível.
+ */
 model WhatsAppLog {
-  id       String   @id @default(cuid())
-  orgId    String?
-  level    String   @default("info") // info | warn | error
-  event    String // connection.qr | message.sent | message.delivered | adapter.error ...
-  actor    String? // conta/número relacionado
-  endpoint String?
-  status   String?
-  detail   String?
+  id        String   @id @default(cuid())
+  orgId     String?
+  level     String   @default("info") // info | warn | error
+  event     String // connection.qr | message.sent | message.delivered | adapter.error ...
+  actor     String? // conta/número relacionado
+  endpoint  String?
+  status    String?
+  detail    String?
   createdAt DateTime @default(now())
 
   org Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -527,13 +552,15 @@ model WhatsAppLog {
   @@index([level, createdAt])
 }
 
-/** Respostas rápidas ("/ola") com as mesmas variáveis dos templates. */
+/**
+ * Respostas rápidas ("/ola") com as mesmas variáveis dos templates.
+ */
 model WhatsAppQuickReply {
-  id       String   @id @default(cuid())
-  orgId    String
-  shortcut String // "ola" (sem a barra)
-  title    String?
-  body     String // suporta {{nome}} {{empresa}} {{telefone}} {{usuario}}
+  id        String   @id @default(cuid())
+  orgId     String
+  shortcut  String // "ola" (sem a barra)
+  title     String?
+  body      String // suporta {{nome}} {{empresa}} {{telefone}} {{usuario}}
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -543,13 +570,13 @@ model WhatsAppQuickReply {
 }
 
 model WhatsAppLabel {
-  id     String  @id @default(cuid())
-  orgId  String
-  name   String // Novo lead | Interessado | Sem resposta | Follow-up | Cliente | Não interessado
-  color  String  @default("neutral") // neutral | gold | green | red | blue | amber
+  id        String   @id @default(cuid())
+  orgId     String
+  name      String // Novo lead | Interessado | Sem resposta | Follow-up | Cliente | Não interessado
+  color     String   @default("neutral") // neutral | gold | green | red | blue | amber
   createdAt DateTime @default(now())
 
-  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  org         Organization                @relation(fields: [orgId], references: [id], onDelete: Cascade)
   assignments WhatsAppConversationLabel[]
 
   @@unique([orgId, name])
@@ -566,18 +593,20 @@ model WhatsAppConversationLabel {
   @@id([conversationId, labelId])
 }
 
-/** Follow-up agendado (§23): vira Job de lembrete para o responsável. */
+/**
+ * Follow-up agendado (§23): vira Job de lembrete para o responsável.
+ */
 model WhatsAppFollowUp {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   orgId          String
   conversationId String?
   customerId     String?
   assigneeId     String?
   scheduledAt    DateTime
   reason         String
-  status         String   @default("PENDING") // PENDING | DONE | CANCELLED
+  status         String    @default("PENDING") // PENDING | DONE | CANCELLED
   doneAt         DateTime?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
 
   org          Organization?         @relation(fields: [orgId], references: [id], onDelete: Cascade)
   conversation WhatsAppConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
@@ -587,12 +616,14 @@ model WhatsAppFollowUp {
   @@index([orgId, status, scheduledAt])
 }
 
-/** Números que nunca devem receber mensagem (bloqueio + opt-out manual). */
+/**
+ * Números que nunca devem receber mensagem (bloqueio + opt-out manual).
+ */
 model WhatsAppBlockedNumber {
-  id     String  @id @default(cuid())
-  orgId  String
-  phone  String // dígitos internacionais
-  reason String  @default("opt_out") // opt_out | spam | manual | invalid
+  id        String   @id @default(cuid())
+  orgId     String
+  phone     String // dígitos internacionais
+  reason    String   @default("opt_out") // opt_out | spam | manual | invalid
   createdAt DateTime @default(now())
 
   org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -601,43 +632,43 @@ model WhatsAppBlockedNumber {
 }
 
 model WhatsAppMessage {
-  id            String   @id @default(cuid())
-  orgId         String
-  connectionId  String?
+  id             String    @id @default(cuid())
+  orgId          String
+  connectionId   String?
   conversationId String?
-  contactId     String?
-  customerId    String?
-  appointmentId String?
-  direction     String // OUT | IN
-  phone         String
-  body          String
+  contactId      String?
+  customerId     String?
+  appointmentId  String?
+  direction      String // OUT | IN
+  phone          String
+  body           String
   /// image | video | audio | document | sticker | location | text | unknown
-  messageType   String   @default("text")
-  mediaUrl      String?
-  mediaMime     String?
-  templateKey   String?
-  status        String   @default("QUEUED") // QUEUED | PENDING | SENT | DELIVERED | READ | FAILED | CANCELLED | RECEIVED
-  providerMsgId String?
-  error         String?
-  sentAt        DateTime?
+  messageType    String    @default("text")
+  mediaUrl       String?
+  mediaMime      String?
+  templateKey    String?
+  status         String    @default("QUEUED") // QUEUED | PENDING | SENT | DELIVERED | READ | FAILED | CANCELLED | RECEIVED
+  providerMsgId  String?
+  error          String?
+  sentAt         DateTime?
   /// Última TENTATIVA de envio (aceita ou não). `sentAt` só existe quando o provedor confirma,
   /// então não serve para espaçar a fila nem para a janela de 60/h — ver queue.ts.
-  lastAttemptAt DateTime?
-  deliveredAt   DateTime?
-  readAt        DateTime?
-  createdAt     DateTime @default(now())
+  lastAttemptAt  DateTime?
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
   /// Nullable de propósito: para adicionar colunas o SQLite RECONSTRÓI a WhatsAppMessage e não
   /// consegue preencher `updatedAt` das 55 linhas históricas (@updatedAt é client-side, não vira
   /// DEFAULT no SQL). Em linha nova o Prisma grava @updatedAt em toda escrita.
-  updatedAt     DateTime? @updatedAt
+  updatedAt      DateTime? @updatedAt
 
-  org         Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  connection  WhatsAppConnection? @relation(fields: [connectionId], references: [id])
+  org          Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  connection   WhatsAppConnection?   @relation(fields: [connectionId], references: [id])
   conversation WhatsAppConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
-  contact     WhatsAppContact?    @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  customer    Customer?           @relation(fields: [customerId], references: [id])
-  appointment Appointment?        @relation(fields: [appointmentId], references: [id])
-  media       WhatsAppMedia[]
+  contact      WhatsAppContact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  customer     Customer?             @relation(fields: [customerId], references: [id])
+  appointment  Appointment?          @relation(fields: [appointmentId], references: [id])
+  media        WhatsAppMedia[]
 
   @@index([orgId, status])
   @@index([orgId, lastAttemptAt])
@@ -660,12 +691,12 @@ model MessageTemplate {
 }
 
 model AutomationRule {
-  id      String  @id @default(cuid())
-  orgId   String
-  event   String // appointment.created | appointment.confirmed | appointment.cancelled | appointment.rescheduled | appointment.completed | appointment.no_show | customer.inactive | customer.return_due | slot.opened
-  action  String // send_whatsapp | create_task | notify_admin | create_opportunity | schedule_reminder
-  config  String  @default("{}")
-  enabled Boolean @default(true)
+  id        String   @id @default(cuid())
+  orgId     String
+  event     String // appointment.created | appointment.confirmed | appointment.cancelled | appointment.rescheduled | appointment.completed | appointment.no_show | customer.inactive | customer.return_due | slot.opened
+  action    String // send_whatsapp | create_task | notify_admin | create_opportunity | schedule_reminder
+  config    String   @default("{}")
+  enabled   Boolean  @default(true)
   createdAt DateTime @default(now())
 
   org        Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -684,23 +715,23 @@ model AutomationExecution {
   error     String?
   createdAt DateTime @default(now())
 
-  org  Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  org  Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
   rule AutomationRule? @relation(fields: [ruleId], references: [id])
 }
 
 // Fila de jobs assíncronos (worker in-process; trocável por Redis depois)
 model Job {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   orgId       String?
   type        String // send_whatsapp | schedule_reminder | compute_customer_metrics | detect_opportunities
-  payload     String   @default("{}")
-  status      String   @default("PENDING") // PENDING | PROCESSING | DONE | FAILED | DEAD
-  runAt       DateTime @default(now())
-  attempts    Int      @default(0)
-  maxAttempts Int      @default(3)
+  payload     String    @default("{}")
+  status      String    @default("PENDING") // PENDING | PROCESSING | DONE | FAILED | DEAD
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
   lastError   String?
-  dedupeKey   String?  @unique
-  createdAt   DateTime @default(now())
+  dedupeKey   String?   @unique
+  createdAt   DateTime  @default(now())
   processedAt DateTime?
 
   @@index([status, runAt])
@@ -708,14 +739,14 @@ model Job {
 
 // Idempotência de webhooks
 model WebhookEvent {
-  id         String   @id @default(cuid())
-  orgId      String?
-  provider   String
-  externalId String
-  payload    String   @default("{}")
+  id          String    @id @default(cuid())
+  orgId       String?
+  provider    String
+  externalId  String
+  payload     String    @default("{}")
   processedAt DateTime?
 
-  org  Organization? @relation(fields: [orgId], references: [id])
+  org Organization? @relation(fields: [orgId], references: [id])
 
   @@unique([provider, externalId])
 }
@@ -723,14 +754,14 @@ model WebhookEvent {
 // ============ INTELIGÊNCIA ============
 
 model Notification {
-  id     String  @id @default(cuid())
-  orgId  String
-  userId String?
-  type   String // NEW_APPOINTMENT | CANCELLATION | SLOT_RECOVERED | CUSTOMER_LATE | CUSTOMER_RISK | OPPORTUNITY | INTEGRATION_ERROR | AUTOMATION_ERROR
-  title  String
-  body   String?
-  data   String  @default("{}")
-  read   Boolean @default(false)
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String?
+  type      String // NEW_APPOINTMENT | CANCELLATION | SLOT_RECOVERED | CUSTOMER_LATE | CUSTOMER_RISK | OPPORTUNITY | INTEGRATION_ERROR | AUTOMATION_ERROR
+  title     String
+  body      String?
+  data      String   @default("{}")
+  read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -739,22 +770,22 @@ model Notification {
 }
 
 model Opportunity {
-  id        String   @id @default(cuid())
-  orgId     String
-  type      String // IDLE_SLOT | RETURN_DUE | INACTIVE_CUSTOMER | NO_UPCOMING | HIGH_DEMAND | LOW_OCCUPANCY | RISK_APPOINTMENT
-  priority  String   @default("MEDIUM") // LOW | MEDIUM | HIGH
-  title     String
-  problem   String
-  evidence  String   @default("")
-  suggestedAction String @default("")
-  actionPayload String @default("{}")
-  status    String   @default("OPEN") // OPEN | ACTION_TAKEN | DISMISSED | EXPIRED
-  refId     String? // ex: slot/appt/customer de referência
-  detectedAt DateTime @default(now())
-  resolvedAt DateTime?
+  id              String    @id @default(cuid())
+  orgId           String
+  type            String // IDLE_SLOT | RETURN_DUE | INACTIVE_CUSTOMER | NO_UPCOMING | HIGH_DEMAND | LOW_OCCUPANCY | RISK_APPOINTMENT
+  priority        String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  title           String
+  problem         String
+  evidence        String    @default("")
+  suggestedAction String    @default("")
+  actionPayload   String    @default("{}")
+  status          String    @default("OPEN") // OPEN | ACTION_TAKEN | DISMISSED | EXPIRED
+  refId           String? // ex: slot/appt/customer de referência
+  detectedAt      DateTime  @default(now())
+  resolvedAt      DateTime?
 
-  org     Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  actions OpportunityAction[]
+  org             Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actions         OpportunityAction[]
   waConversations WhatsAppConversation[]
 
   @@unique([orgId, type, refId, status])
@@ -793,30 +824,30 @@ model AuditLog {
 }
 
 model Plan {
-  id        String  @id @default(cuid())
-  code      String  @unique // FREE | BASIC | PRO | PREMIUM
-  name      String
-  priceCents Int    @default(0)
-  maxBarbers Int    @default(1)
-  maxCustomers Int  @default(100)
-  maxMessagesMonth Int @default(100)
-  features  String  @default("{}") // {automations,ai,reports,customPage,api}
-  active    Boolean @default(true)
-  sortOrder Int     @default(0)
+  id               String  @id @default(cuid())
+  code             String  @unique // FREE | BASIC | PRO | PREMIUM
+  name             String
+  priceCents       Int     @default(0)
+  maxBarbers       Int     @default(1)
+  maxCustomers     Int     @default(100)
+  maxMessagesMonth Int     @default(100)
+  features         String  @default("{}") // {automations,ai,reports,customPage,api}
+  active           Boolean @default(true)
+  sortOrder        Int     @default(0)
 
   subscriptions Subscription[]
 }
 
 model Subscription {
-  id             String   @id @default(cuid())
-  orgId          String   @unique
-  planId         String
-  status         String   @default("ACTIVE") // TRIAL | ACTIVE | PAST_DUE | CANCELLED
-  provider       String? // STRIPE | MERCADO_PAGO | MANUAL
-  providerRef    String?
-  periodStart    DateTime @default(now())
-  periodEnd      DateTime?
-  cancelAtPeriodEnd Boolean @default(false)
+  id                String    @id @default(cuid())
+  orgId             String    @unique
+  planId            String
+  status            String    @default("ACTIVE") // TRIAL | ACTIVE | PAST_DUE | CANCELLED
+  provider          String? // STRIPE | MERCADO_PAGO | MANUAL
+  providerRef       String?
+  periodStart       DateTime  @default(now())
+  periodEnd         DateTime?
+  cancelAtPeriodEnd Boolean   @default(false)
 
   org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   plan Plan         @relation(fields: [planId], references: [id])
@@ -842,4 +873,157 @@ model SignupToken {
   lastUsedAt  DateTime?
 
   @@index([expiresAt])
+}
+
+// ============ ANAMNESE ESTÉTICA ============
+//
+// Dados sensíveis de saúde: toda leitura/escrita passa por requirePermission e por orgId.
+// As seções variáveis ficam em JSONB (o formulário evolui sem migration a cada pergunta nova),
+// e o que precisa de histórico/consulta própria (fotos, termos, alertas, evolução) tem tabela.
+// Fichas COMPLETE são imutáveis: editar gera uma nova versão (parentId), preservando a anterior.
+
+model Anamnesis {
+  id             String    @id @default(cuid())
+  orgId          String
+  customerId     String
+  appointmentId  String?
+  professionalId String? // Barber da clínica
+  createdById    String?
+  updatedById    String?
+  status         String    @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | PENDING_REVIEW | PENDING_SIGNATURE | COMPLETE | NEEDS_REVIEW
+  version        Int       @default(1)
+  parentId       String? // versão anterior; fichas concluídas nunca são sobrescritas
+  identification Json      @default("{}")
+  health         Json      @default("{}")
+  medications    Json      @default("[]")
+  allergies      Json      @default("[]")
+  aesthetic      Json      @default("{}")
+  habits         Json      @default("{}")
+  skin           Json      @default("{}")
+  body           Json      @default("{}")
+  goals          Json      @default("{}")
+  professional   Json      @default("{}")
+  special        Json      @default("{}")
+  consentWaived  Boolean   @default(false)
+  reviewDueAt    DateTime?
+  filledAt       DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  org                Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  customer           Customer             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  appointment        Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  professionalBarber Barber?              @relation(fields: [professionalId], references: [id], onDelete: SetNull)
+  parent             Anamnesis?           @relation("AnamnesisVersions", fields: [parentId], references: [id], onDelete: SetNull)
+  versions           Anamnesis[]          @relation("AnamnesisVersions")
+  photos             AnamnesisPhoto[]
+  consents           AnamnesisConsent[]
+  alerts             AnamnesisAlert[]
+  evolutions         AnamnesisEvolution[]
+
+  @@index([orgId, customerId, createdAt])
+  @@index([orgId, status])
+  @@index([orgId, appointmentId])
+  @@index([parentId])
+}
+
+model AnamnesisPhoto {
+  id              String    @id @default(cuid())
+  orgId           String
+  anamnesisId     String
+  customerId      String
+  kind            String    @default("OTHER") // FRONT | SIDE_RIGHT | SIDE_LEFT | REGION | BEFORE | AFTER | OTHER
+  dataUrl         String    @db.Text // mesma estratégia do WhatsAppMedia: data URL no banco
+  mimeType        String?
+  fileName        String?
+  sizeBytes       Int?
+  takenAt         DateTime?
+  procedure       String?
+  notes           String?
+  compareLabel    String? // "Antes"/"Depois" ou rótulo livre para a comparação
+  includeInReport Boolean   @default(true)
+  createdById     String?
+  createdAt       DateTime  @default(now())
+
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  anamnesis Anamnesis    @relation(fields: [anamnesisId], references: [id], onDelete: Cascade)
+  customer  Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, anamnesisId])
+  @@index([orgId, customerId])
+}
+
+model AnamnesisConsent {
+  id               String    @id @default(cuid())
+  orgId            String
+  anamnesisId      String
+  customerId       String
+  serviceId        String?
+  kind             String    @default("PROCEDURE") // PROCEDURE | PHOTO_DOCUMENTATION | PHOTO_PUBLICITY
+  procedureName    String
+  termVersion      String    @default("1.0")
+  termText         String    @db.Text
+  accepted         Boolean   @default(false)
+  acceptedAt       DateTime?
+  customerName     String?
+  customerCpf      String?
+  professionalName String?
+  signatureData    String?   @db.Text
+  acceptedByUserId String?
+  ip               String?
+  createdAt        DateTime  @default(now())
+
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  anamnesis Anamnesis    @relation(fields: [anamnesisId], references: [id], onDelete: Cascade)
+  customer  Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, anamnesisId, kind])
+}
+
+model AnamnesisAlert {
+  id                String    @id @default(cuid())
+  orgId             String
+  anamnesisId       String
+  customerId        String
+  code              String
+  level             String    @default("INFO") // INFO | ATTENTION | EVALUATION
+  title             String
+  detail            String?
+  decision          String? // RELEASED | SUSPENDED | ADAPTED | REQUESTED_INFO
+  justification     String?
+  responsibleUserId String?
+  responsibleName   String?
+  resolvedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  anamnesis Anamnesis    @relation(fields: [anamnesisId], references: [id], onDelete: Cascade)
+  customer  Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([anamnesisId, code])
+  @@index([orgId, anamnesisId])
+}
+
+model AnamnesisEvolution {
+  id               String   @id @default(cuid())
+  orgId            String
+  anamnesisId      String
+  customerId       String
+  date             DateTime @default(now())
+  procedure        String?
+  sessionNumber    Int?
+  notes            String   @db.Text
+  reaction         String?
+  professionalName String?
+  recommendation   String?
+  createdById      String?
+  createdAt        DateTime @default(now())
+
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  anamnesis Anamnesis    @relation(fields: [anamnesisId], references: [id], onDelete: Cascade)
+  customer  Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, anamnesisId, date])
 }

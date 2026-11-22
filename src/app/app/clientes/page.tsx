@@ -15,7 +15,26 @@ type Customer = {
   name: string;
   phone: string;
   whatsappOptIn: boolean;
+  cpf: string | null;
+  email: string | null;
+  address: string | null;
+  profession: string | null;
+  emergencyContact: string | null;
+  emergencyPhone: string | null;
   metrics: Metrics;
+};
+
+const EMPTY_FORM = {
+  name: "",
+  phone: "",
+  birthday: "",
+  notes: "",
+  cpf: "",
+  email: "",
+  address: "",
+  profession: "",
+  emergencyContact: "",
+  emergencyPhone: "",
 };
 
 const SEGMENT_FILTERS = [
@@ -35,7 +54,7 @@ export default function ClientesPage() {
   const [segment, setSegment] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", birthday: "", notes: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState<{ id: string; name: string } | null>(null);
@@ -85,7 +104,7 @@ export default function ClientesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm({ name: "", phone: "", birthday: "", notes: "" });
+    setForm(EMPTY_FORM);
     setError("");
     setConflict(null);
     setDialogOpen(true);
@@ -93,7 +112,17 @@ export default function ClientesPage() {
 
   function openEdit(c: Customer) {
     setEditing(c);
-    setForm({ name: c.name, phone: c.phone, birthday: "", notes: "" });
+    setForm({
+      ...EMPTY_FORM,
+      name: c.name,
+      phone: c.phone,
+      cpf: c.cpf ?? "",
+      email: c.email ?? "",
+      address: c.address ?? "",
+      profession: c.profession ?? "",
+      emergencyContact: c.emergencyContact ?? "",
+      emergencyPhone: c.emergencyPhone ?? "",
+    });
     setError("");
     setConflict(null);
     setDialogOpen(true);
@@ -125,6 +154,12 @@ export default function ClientesPage() {
         phone: form.phone,
         birthday: form.birthday || undefined,
         notes: form.notes.trim() || undefined,
+        cpf: form.cpf.trim() || undefined,
+        email: form.email.trim() || undefined,
+        address: form.address.trim() || undefined,
+        profession: form.profession.trim() || undefined,
+        emergencyContact: form.emergencyContact.trim() || undefined,
+        emergencyPhone: form.emergencyPhone.trim() || undefined,
       };
       const res = await fetch(editing ? `/api/customers/${editing.id}` : "/api/customers", {
         method: editing ? "PATCH" : "POST",
@@ -138,7 +173,7 @@ export default function ClientesPage() {
       // Sucesso: fecha o modal e atualiza a lista
       setEditing(null);
       setDialogOpen(false);
-      setForm({ name: "", phone: "", birthday: "", notes: "" });
+      setForm(EMPTY_FORM);
       load(q, segment);
     } catch (e) {
       setError("Erro ao conectar com o servidor.");
@@ -288,6 +323,60 @@ export default function ClientesPage() {
           <Field label="Nascimento">
             <Input type="date" value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} />
           </Field>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/40 p-3">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
+              Dados complementares (opcional)
+            </p>
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="CPF">
+                  <Input
+                    value={form.cpf}
+                    onChange={(e) => setForm({ ...form, cpf: e.target.value })}
+                    inputMode="numeric"
+                    placeholder="000.000.000-00"
+                  />
+                </Field>
+                <Field label="E-mail">
+                  <Input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="cliente@email.com"
+                  />
+                </Field>
+              </div>
+              <Field label="Endereço">
+                <Input
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder="Rua, número, bairro, cidade"
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Profissão">
+                  <Input
+                    value={form.profession}
+                    onChange={(e) => setForm({ ...form, profession: e.target.value })}
+                  />
+                </Field>
+                <Field label="Contato de emergência">
+                  <Input
+                    value={form.emergencyContact}
+                    onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })}
+                    placeholder="Nome e parentesco"
+                  />
+                </Field>
+              </div>
+              <Field label="Telefone de emergência">
+                <Input
+                  value={form.emergencyPhone}
+                  onChange={(e) => setForm({ ...form, emergencyPhone: e.target.value })}
+                  inputMode="tel"
+                />
+              </Field>
+            </div>
+          </div>
           <Field label="Observações">
             <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Preferências, alergias..." />
           </Field>

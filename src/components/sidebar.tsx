@@ -18,6 +18,8 @@ const NAV: NavItem[] = [
   { href: "/app", label: "Dashboard", icon: "📊", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "BARBER"] },
   { href: "/app/agenda", label: "Agenda", icon: "📅", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "BARBER"] },
   { href: "/app/clientes", label: "Clientes", icon: "👥", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "BARBER"] },
+  // A recepção vê a lista/status das fichas; o conteúdo clínico exige anamnesis:clinical.
+  { href: "/app/anamneses", label: "Anamnese", icon: "🩺", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "BARBER"] },
   { href: "/app/estetica", label: "Atendentes", icon: "✨", roles: ["ADMIN", "MANAGER"] },
   { href: "/app/servicos", label: "Serviços", icon: "✨", roles: ["ADMIN", "MANAGER"] },
   // Oculto por pedido do operador em 01/11/2026. A rota /app/oportunidades continua viva
