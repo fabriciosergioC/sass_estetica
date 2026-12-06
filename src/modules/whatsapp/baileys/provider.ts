@@ -18,6 +18,7 @@ import {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   proto,
   delay,
   jidNormalizedUser,
@@ -57,6 +58,10 @@ const REASON_LABELS: Record<number, string> = {
   [DisconnectReason.multideviceMismatch]: "Incompatibilidade multi-device",
   [DisconnectReason.restartRequired]: "Reinício exigido pelo WhatsApp",
   [DisconnectReason.forbidden]: "Acesso negado pelo WhatsApp",
+  // Não é DisconnectReason do Baileys: é o servidor do WhatsApp recusando o handshake
+  // porque a versão do WhatsApp Web enviada está velha (aconteceu em 06/12/2026 com a
+  // 2.3000.1043857760 — a sessão ficava eternamente em "connecting" e fechava com 405).
+  405: "Versão do WhatsApp Web recusada pelo servidor",
 };
 
 /**
@@ -356,6 +361,78 @@ function reasonLabel(code: number | null | undefined) {
   return REASON_LABELS[code] ?? `código ${code}`;
 }
 
+// ─── Versão do WhatsApp Web ────────────────────────────────────────────────
+//
+// O handshake é recusado (close 405, sem QR e sem "open") quando a versão enviada está
+// velha. Não dá para confiar só no `fetchLatestBaileysVersion()`: ele baixa o
+// `Defaults/index.ts` do GitHub e, em produção, esse arquivo voltou 404 — a lib cai no
+// valor hardcoded da release (2.3000.1043857760) com `isLatest: false`, e o WhatsApp
+// passou a recusar exatamente essa versão em 06/12/2026.
+//
+// Por isso a fonte primária é o `fetchLatestWaWebVersion()` (lê o sw.js do próprio
+// web.whatsapp.com — o mesmo host do socket, portanto alcançável de onde a conexão
+// funciona). O GitHub fica como reserva e WHATSAPP_WEB_VERSION como override manual.
+
+const WA_VERSION_TTL_MS = 30 * 60_000;
+type WaVersion = [number, number, number];
+const WA_VERSION_FALLBACK: WaVersion = [2, 3000, 1043857760];
+
+type WaVersionCache = { version: WaVersion; source: string; at: number };
+let waVersionCache: WaVersionCache | null = null;
+
+/** Descarta a versão memorizada; a próxima conexão busca de novo (usado no close 405). */
+function invalidateWaVersion() {
+  waVersionCache = null;
+}
+
+async function resolveWaVersion(force = false): Promise<{ version: WaVersion; source: string }> {
+  const pinned = process.env.WHATSAPP_WEB_VERSION?.trim();
+  if (pinned) {
+    const parts = pinned.split(".").map((n) => Number(n));
+    if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+      return { version: parts as WaVersion, source: "WHATSAPP_WEB_VERSION" };
+    }
+    console.warn(`[Baileys] WHATSAPP_WEB_VERSION inválido ("${pinned}") — ignorando.`);
+  }
+
+  if (!force && waVersionCache && Date.now() - waVersionCache.at < WA_VERSION_TTL_MS) {
+    return { version: waVersionCache.version, source: `${waVersionCache.source} (cache)` };
+  }
+
+  try {
+    const wa = await fetchLatestWaWebVersion();
+    if (wa?.version?.length === 3 && !wa.error) {
+      waVersionCache = { version: wa.version, source: "web.whatsapp.com", at: Date.now() };
+      return { version: wa.version, source: "web.whatsapp.com" };
+    }
+    console.warn("[Baileys] fetchLatestWaWebVersion não devolveu versão:", (wa as any)?.error?.message);
+  } catch (err: any) {
+    console.warn("[Baileys] fetchLatestWaWebVersion falhou:", err?.message ?? err);
+  }
+
+  try {
+    const gh = await fetchLatestBaileysVersion();
+    if (gh?.version?.length === 3) {
+      waVersionCache = { version: gh.version, source: "baileys-github", at: Date.now() };
+      if (!gh.isLatest) {
+        console.warn(
+          "[Baileys] ⚠️ Versão vinda do fallback do pacote (" +
+            gh.version.join(".") +
+            "). Se o WhatsApp recusar com 405, defina WHATSAPP_WEB_VERSION."
+        );
+      }
+      return { version: gh.version, source: gh.isLatest ? "baileys-github" : "baileys-github (fallback)" };
+    }
+  } catch (err: any) {
+    console.warn("[Baileys] fetchLatestBaileysVersion falhou:", err?.message ?? err);
+  }
+
+  // Último recurso: a última versão que funcionou neste processo, se houver.
+  if (waVersionCache) return { version: waVersionCache.version, source: `${waVersionCache.source} (expirada)` };
+  console.warn("[Baileys] ⚠️ Sem versão do WhatsApp Web confirmada; usando a do pacote.");
+  return { version: WA_VERSION_FALLBACK, source: "fallback-do-pacote" };
+}
+
 // ─── Processamento de mensagens ────────────────────────────────────────────
 
 /**
@@ -567,8 +644,10 @@ async function openSocket(orgId: string) {
   console.log(`[Baileys] Carregando credenciais de ${authDir}`);
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
 
-  const { version, isLatest } = await fetchLatestBaileysVersion();
-  console.log(`[Baileys] Versão WA: ${version.join(".")}, Latest: ${isLatest}`);
+  // Versão do WhatsApp Web: sem uma aceita pelo servidor o socket nunca passa de
+  // "connecting" e fecha com 405 (ver resolveWaVersion).
+  const { version, source: versionSource } = await resolveWaVersion();
+  console.log(`[Baileys] Versão WA: ${version.join(".")} (fonte: ${versionSource})`);
 
   /**
    * O Baileys loga no estilo pino: logger.error({ error, node }, 'mensagem'). Sem imprimir o
@@ -806,6 +885,9 @@ async function openSocket(orgId: string) {
       const g2 = getState(orgId);
       g2.lastStatusCode = statusCode ?? null;
       console.log(`[Baileys] ❌ Desconectado (org=${orgId}): ${label}`);
+      // 405 = handshake recusado por versão velha. Todas as credenciais continuam boas;
+      // o que precisa mudar é a versão — a próxima tentativa busca uma nova.
+      if (statusCode === 405) invalidateWaVersion();
 
       // Este socket morreu; qualquer evento dele deixa de interessar.
       g2.generation += 1;
